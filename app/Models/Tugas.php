@@ -101,25 +101,25 @@ class Tugas extends Model
     public function getBadgePrioritasAttribute(): array
     {
         return match ($this->prioritas) {
-            'rendah'   => ['label' => 'Rendah', 'class' => 'bg-slate-100 text-slate-600'],
-            'sedang'   => ['label' => 'Sedang', 'class' => 'bg-blue-100 text-blue-700'],
-            'tinggi'   => ['label' => 'Tinggi', 'class' => 'bg-amber-100 text-amber-700'],
-            'mendesak' => ['label' => 'Mendesak', 'class' => 'bg-red-100 text-red-700'],
-            default    => ['label' => $this->prioritas, 'class' => 'bg-slate-100 text-slate-600'],
+            'rendah'   => ['label' => 'Rendah', 'class' => 'font-sans text-xs font-normal text-slate-600'],
+            'sedang'   => ['label' => 'Sedang', 'class' => 'font-sans text-xs font-normal text-slate-600'],
+            'tinggi'   => ['label' => 'Tinggi', 'class' => 'font-sans text-xs font-medium text-amber-700'],
+            'mendesak' => ['label' => 'Mendesak', 'class' => 'font-sans text-xs font-semibold text-rose-700'],
+            default    => ['label' => $this->prioritas, 'class' => 'font-sans text-xs font-normal text-slate-600'],
         };
     }
 
     /**
-     * Label status kategori dengan warna badge.
+     * Label status kategori dengan tipografi semantik.
      * Sesuai kebutuhan: Belum Dikerjakan, Sedang Dikerjakan, Sudah Dikerjakan.
      */
     public function getBadgeStatusAttribute(): array
     {
         return match ($this->status) {
-            'belum_dikerjakan'            => ['label' => 'Belum Dikerjakan', 'class' => 'bg-slate-100 text-slate-600 border border-slate-200'],
-            'sedang_dikerjakan'           => ['label' => 'Sedang Dikerjakan', 'class' => 'bg-amber-50 text-amber-700 border border-amber-200'],
-            'selesai', 'sudah_dikerjakan' => ['label' => 'Sudah Dikerjakan', 'class' => 'bg-emerald-50 text-emerald-700 border border-emerald-200'],
-            default                       => ['label' => $this->status, 'class' => 'bg-slate-100 text-slate-600'],
+            'belum_dikerjakan'            => ['label' => 'Belum Dikerjakan', 'class' => 'font-sans text-xs font-normal text-slate-600'],
+            'sedang_dikerjakan'           => ['label' => 'Sedang Dikerjakan', 'class' => 'font-sans text-xs font-normal text-slate-600'],
+            'selesai', 'sudah_dikerjakan' => ['label' => 'Sudah Dikerjakan', 'class' => 'font-sans text-xs font-medium text-emerald-700'],
+            default                       => ['label' => $this->status, 'class' => 'font-sans text-xs font-normal text-slate-600'],
         };
     }
 }

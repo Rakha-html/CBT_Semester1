@@ -1,232 +1,330 @@
 @extends('layouts.app')
 
 @section('title', 'Lapor Progres - SIM Monitoring SPMB')
-@section('page-title', 'Lapor Progres')
-@section('page-subtitle', $tugas->judul_tugas)
 
 @section('content')
+<div class="flex flex-col w-full space-y-5 text-slate-900 font-sans">
 
-{{-- Breadcrumb --}}
-<nav class="flex items-center gap-2 text-xs mb-5">
-    <a href="{{ route('staff.tugas-saya') }}" class="text-blue-600 hover:text-blue-700 font-semibold transition-colors">Tugas Saya</a>
-    <svg class="w-3.5 h-3.5 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-    <span class="text-slate-800 font-medium">Lapor</span>
-</nav>
-
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    {{-- Form (Left) --}}
-    <div class="lg:col-span-2 space-y-6">
-
-        {{-- Revision Alert --}}
-        @if($pengumpulanRevisi)
-        <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-4 text-xs">
-            <div class="flex items-center gap-2 mb-2">
-                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                </svg>
-                <h4 class="font-semibold text-amber-900">Catatan Revisi dari Ketua SPMB</h4>
-            </div>
-            <p class="text-amber-800 leading-relaxed">{{ $pengumpulanRevisi->catatan_ketua }}</p>
-            <p class="text-xs text-amber-700/90 font-medium mt-1.5">Dikirim {{ $pengumpulanRevisi->updated_at->diffForHumans() }}</p>
-        </div>
-        @endif
-
-        {{-- Submit Form --}}
-        <div class="bg-white rounded-xl border border-slate-200/80 p-5 sm:p-7 shadow-xs">
-            <h3 class="text-sm font-semibold text-slate-900 mb-4">Kirim Laporan Progres</h3>
-
-            <form method="POST" action="{{ route('staff.submit-laporan', $tugas) }}" class="space-y-4">
-                @csrf
-
-                {{-- Adaptive Input berdasarkan tipe_target --}}
-                @if($tugas->tipe_target === 'numerik')
-                    <div>
-                        <label for="jumlah_progres" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                            Jumlah Progres <span class="text-red-500">*</span>
-                        </label>
-                        <input id="jumlah_progres" name="jumlah_progres" type="number" min="1" required
-                            value="{{ old('jumlah_progres') }}"
-                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-sm text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors"
-                            placeholder="Masukkan kuantitas progres">
-                        <p class="text-xs text-slate-500 font-medium mt-1">
-                            Target saat ini: <span class="font-semibold text-slate-700">{{ $tugas->jumlah_tercapai }}/{{ $tugas->target_jumlah }}</span>
-                        </p>
-                        @error('jumlah_progres')
-                            <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-                @elseif($tugas->tipe_target === 'dokumen')
-                    <div>
-                        <label for="tautan_berkas" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                            Link Dokumen / Berkas <span class="text-red-500">*</span>
-                        </label>
-                        <input id="tautan_berkas" name="tautan_berkas" type="text" required
-                            value="{{ old('tautan_berkas') }}"
-                            class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-sm text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors"
-                            placeholder="https://drive.google.com/... atau tautan file">
-                        <p class="text-xs text-slate-500 font-medium mt-1">Lampirkan link Google Drive, Docs, Sheet, atau berkas terkait.</p>
-                        @error('tautan_berkas')
-                            <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                        @enderror
-                    </div>
-                @elseif($tugas->tipe_target === 'checklist')
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-2">Checklist Kesiapan</label>
-                        <div class="space-y-1.5 p-3 bg-slate-50/70 rounded-lg border border-slate-200/80">
-                            <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-md hover:bg-white transition-colors">
-                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/20" onchange="updateChecklist()">
-                                <span class="text-xs text-slate-700 font-medium">Semua item telah diperiksa dan siap</span>
-                            </label>
-                            <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-md hover:bg-white transition-colors">
-                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/20" onchange="updateChecklist()">
-                                <span class="text-xs text-slate-700 font-medium">Dokumentasi foto/arsip telah diverifikasi</span>
-                            </label>
-                            <label class="flex items-center gap-2.5 cursor-pointer p-1.5 rounded-md hover:bg-white transition-colors">
-                                <input type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/20" onchange="updateChecklist()">
-                                <span class="text-xs text-slate-700 font-medium">Tidak ada kendala yang belum terselesaikan</span>
-                            </label>
-                        </div>
-                        <input type="hidden" name="tautan_berkas" id="checklist_status" value="">
-                    </div>
-                @endif
-
-                {{-- Kategori Status & Progres Persen --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/80">
-                    <div>
-                        <label for="lapor_status" class="block text-xs font-semibold text-slate-700 mb-1">
-                            Kategori Tugas
-                        </label>
-                        <select id="lapor_status" name="status" onchange="handleLaporStatusChange(this.value)"
-                            class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-                            <option value="belum_dikerjakan" {{ old('status', $tugas->status) === 'belum_dikerjakan' ? 'selected' : '' }}>Belum Dikerjakan</option>
-                            <option value="sedang_dikerjakan" {{ old('status', $tugas->status) === 'sedang_dikerjakan' ? 'selected' : '' }}>Sedang Dikerjakan</option>
-                            <option value="selesai" {{ old('status', $tugas->status) === 'selesai' || old('status', $tugas->status) === 'sudah_dikerjakan' ? 'selected' : '' }}>Sudah Dikerjakan</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label for="lapor_progres_persen" class="text-xs font-semibold text-slate-700">
-                                Capaian Progres (Satuan %)
-                            </label>
-                            <span class="text-xs text-slate-500 font-medium">100% = Selesai</span>
-                        </div>
-                        <div class="relative flex items-center">
-                            <input id="lapor_progres_persen" name="progres_persen" type="number" min="0" max="100"
-                                value="{{ old('progres_persen', $tugas->progres_persen) }}"
-                                oninput="handleLaporProgresInput(this.value)"
-                                class="w-full pl-3 pr-7 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                                placeholder="0 - 100">
-                            <span class="absolute right-3 text-xs font-semibold text-slate-500 pointer-events-none">%</span>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Catatan Kendala --}}
-                <div>
-                    <label for="catatan_kendala" class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Kendala</label>
-                    <textarea id="catatan_kendala" name="catatan_kendala" rows="3"
-                        class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-colors resize-none"
-                        placeholder="Jelaskan jika ada kendala atau hambatan yang ditemui...">{{ old('catatan_kendala') }}</textarea>
-                    @error('catatan_kendala')
-                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                {{-- Submit --}}
-                <div class="flex items-center gap-2.5 pt-4 border-t border-slate-100">
-                    <button type="submit"
-                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shadow-sm shadow-blue-600/20 transition-colors">
-                        Kirim Laporan
-                    </button>
-                    <a href="{{ route('staff.tugas-saya') }}"
-                        class="px-3.5 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
-                        Kembali
+    {{-- Breadcrumb & Header Halaman --}}
+    <div class="flex flex-col space-y-2 pb-1">
+        <nav aria-label="breadcrumb">
+            <ol class="flex items-center gap-2 text-[13px] text-slate-600 m-0 p-0 list-none">
+                <li>
+                    <a href="{{ route('staff.tugas-saya') }}" class="inline-flex items-center gap-1.5 font-medium text-blue-700 hover:text-blue-800 hover:underline no-underline">
+                        <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+                        <span>Tugas Saya</span>
                     </a>
-                </div>
-            </form>
+                </li>
+                <li class="text-slate-600">/</li>
+                <li class="text-slate-600 font-medium" aria-current="page">Kirim Laporan</li>
+            </ol>
+        </nav>
+
+        <div class="flex flex-col space-y-1">
+            <h1 class="text-xl font-semibold text-slate-900 tracking-tight m-0">Lapor Progres Tugas</h1>
+            <p class="text-[14px] text-slate-600 font-medium m-0">{{ $tugas->judul_tugas }}</p>
         </div>
     </div>
 
-    {{-- Task Info Sidebar (Right) --}}
-    <div class="space-y-6">
-        {{-- Task Details --}}
-        <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs">
-            <h4 class="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">Detail Tugas</h4>
-            <div class="space-y-3">
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">Divisi</p>
-                    <p class="text-xs font-semibold text-slate-900 mt-0.5">{{ $tugas->divisi->nama_divisi }}</p>
-                </div>
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">Tipe Target</p>
-                    <p class="text-xs font-semibold text-slate-900 mt-0.5 capitalize">{{ $tugas->tipe_target }}</p>
-                </div>
-                <div>
-                    <div class="flex items-center justify-between">
-                        <p class="text-xs text-slate-500 font-medium">Progres Saat Ini</p>
-                        <p class="text-xs font-semibold text-slate-900">{{ $tugas->progres_persen }}%</p>
-                    </div>
-                    @if($tugas->tipe_target === 'numerik' && $tugas->target_jumlah)
-                        <p class="text-xs text-slate-500 font-medium mt-0.5 font-mono">Target: {{ $tugas->jumlah_tercapai }}/{{ $tugas->target_jumlah }}</p>
-                    @endif
-                    <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
-                        <div class="h-full rounded-full transition-all duration-500 {{ $tugas->progres_persen >= 100 ? 'bg-emerald-600' : 'bg-blue-600' }}" style="width: {{ $tugas->progres_persen }}%"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        {{-- Kolom Kiri: Alert Revisi + Formulir Pelaporan --}}
+        <div class="lg:col-span-8 flex flex-col space-y-5">
+
+            {{-- Alert Catatan Revisi Jika Ditolak --}}
+            @if($pengumpulanRevisi)
+                <div class="bg-rose-50 border border-rose-200 rounded-lg p-4 flex items-start gap-3" role="alert">
+                    <span class="material-symbols-outlined text-[20px] text-rose-700 shrink-0 mt-0.5">warning</span>
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-[14px] font-semibold text-rose-800 mb-1">Perlu Revisi Laporan</h2>
+                        <p class="text-[13px] text-slate-900 leading-relaxed m-0">
+                            {{ $pengumpulanRevisi->catatan_ketua ?: 'Laporan sebelumnya ditolak atau membutuhkan perbaikan. Harap lengkapi sesuai instruksi ketua.' }}
+                        </p>
+                        @if($pengumpulanRevisi->updated_at)
+                            <div class="text-xs text-rose-800 font-medium mt-1.5">
+                                Dikirim kembali oleh ketua {{ $pengumpulanRevisi->updated_at->diffForHumans() }}
+                            </div>
+                        @endif
                     </div>
                 </div>
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">Kategori Status</p>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium mt-0.5 {{ $tugas->badge_status['class'] }}">
-                        {{ $tugas->badge_status['label'] }}
-                    </span>
+            @endif
+
+            {{-- Card Form Pelaporan --}}
+            <div class="bg-white border border-slate-200 rounded-lg">
+                <div class="px-5 py-3.5 border-b border-slate-200">
+                    <h2 class="text-[15px] font-semibold text-slate-900 m-0">Formulir Pengiriman Laporan</h2>
                 </div>
-                @if($tugas->tenggat_waktu)
-                <div>
-                    <p class="text-xs text-slate-500 font-medium">Tenggat</p>
-                    <p class="text-xs font-semibold mt-0.5 {{ $tugas->tenggat_waktu->isPast() ? 'text-red-600' : 'text-slate-900' }}">
-                        {{ $tugas->tenggat_waktu->format('d M Y') }}
-                    </p>
+
+                <div class="p-5 sm:p-6">
+                    <form method="POST" action="{{ route('staff.submit-laporan', $tugas) }}" class="space-y-5">
+                        @csrf
+
+                        {{-- Input Dinamis Berdasarkan Tipe Target --}}
+                        @if($tugas->tipe_target === 'numerik')
+                            <div>
+                                <label for="jumlah_progres" class="block text-[13px] font-semibold text-slate-900 mb-1.5">
+                                    Jumlah Tambahan Progres / Capaian Baru <span class="text-rose-700">*</span>
+                                </label>
+                                <div class="flex items-stretch">
+                                    <input type="number" id="jumlah_progres" name="jumlah_progres" min="1" required
+                                           value="{{ old('jumlah_progres') }}"
+                                           class="flex-1 min-w-0 px-3 py-2 text-[14px] text-slate-900 bg-white border border-slate-300 rounded-l-md focus:outline-none focus:border-blue-700 font-mono tabular-nums @error('jumlah_progres') border-rose-600 @enderror"
+                                           placeholder="Contoh: 15">
+                                    <span class="inline-flex items-center px-3 py-2 text-[13px] font-medium text-slate-600 bg-slate-50 border border-l-0 border-slate-300 rounded-r-md shrink-0">
+                                        item / berkas
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs text-slate-600">
+                                    <span>Kuantitas saat ini: <strong class="text-slate-900 font-mono tabular-nums">{{ $tugas->jumlah_tercapai }}</strong> / <strong class="text-slate-900 font-mono tabular-nums">{{ $tugas->target_jumlah ?? '—' }}</strong></span>
+                                    @if($tugas->target_jumlah)
+                                        <span>Sisa target: <strong class="text-slate-900 font-mono tabular-nums">{{ max(0, $tugas->target_jumlah - $tugas->jumlah_tercapai) }}</strong></span>
+                                    @endif
+                                </div>
+                                @error('jumlah_progres')
+                                    <div class="text-rose-700 text-xs font-medium mt-1.5">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        @elseif($tugas->tipe_target === 'dokumen')
+                            <div>
+                                <label for="tautan_berkas" class="block text-[13px] font-semibold text-slate-900 mb-1.5">
+                                    Link Dokumen / Berkas Bukti <span class="text-rose-700">*</span>
+                                </label>
+                                <div class="flex items-stretch">
+                                    <span class="inline-flex items-center px-3 py-2 text-slate-600 bg-slate-50 border border-r-0 border-slate-300 rounded-l-md shrink-0">
+                                        <span class="material-symbols-outlined text-[18px]">link</span>
+                                    </span>
+                                    <input type="text" id="tautan_berkas" name="tautan_berkas" required
+                                           value="{{ old('tautan_berkas') }}"
+                                           class="flex-1 min-w-0 px-3 py-2 text-[14px] text-slate-900 bg-white border border-slate-300 rounded-r-md focus:outline-none focus:border-blue-700 @error('tautan_berkas') border-rose-600 @enderror"
+                                           placeholder="https://drive.google.com/... atau tautan dokumen terkait">
+                                </div>
+                                <div class="text-xs text-slate-600 mt-2 leading-relaxed">
+                                    Cantumkan link Google Drive, Docs, Sheets, atau cloud storage yang dapat diakses oleh Ketua SPMB.
+                                </div>
+                                @error('tautan_berkas')
+                                    <div class="text-rose-700 text-xs font-medium mt-1.5">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        @elseif($tugas->tipe_target === 'checklist')
+                            <div>
+                                <span class="block text-[13px] font-semibold text-slate-900 mb-2">Checklist Verifikasi Kesiapan</span>
+                                <div class="divide-y divide-slate-200 border-y border-slate-200">
+                                    <label class="flex items-start gap-2.5 py-2.5 cursor-pointer select-none" for="check1">
+                                        <input class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 checklist-item shrink-0" type="checkbox" id="check1" onchange="updateChecklistStatus()">
+                                        <span class="text-[13px] text-slate-900">Seluruh berkas / instrumen telah diperiksa dan divalidasi</span>
+                                    </label>
+                                    <label class="flex items-start gap-2.5 py-2.5 cursor-pointer select-none" for="check2">
+                                        <input class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 checklist-item shrink-0" type="checkbox" id="check2" onchange="updateChecklistStatus()">
+                                        <span class="text-[13px] text-slate-900">Dokumentasi pendukung dan arsip telah lengkap</span>
+                                    </label>
+                                    <label class="flex items-start gap-2.5 py-2.5 cursor-pointer select-none" for="check3">
+                                        <input class="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 checklist-item shrink-0" type="checkbox" id="check3" onchange="updateChecklistStatus()">
+                                        <span class="text-[13px] text-slate-900">Tidak ada kendala yang belum teratasi pada tahapan ini</span>
+                                    </label>
+                                </div>
+                                <input type="hidden" name="tautan_berkas" id="checklist_status" value="">
+                            </div>
+                        @endif
+
+                        {{-- Pengaturan Status & Persentase Progres --}}
+                        <div class="pt-5 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="lapor_status" class="block text-[13px] font-semibold text-slate-900 mb-1.5">
+                                    Status Tugas
+                                </label>
+                                <select id="lapor_status" name="status" onchange="handleLaporStatusChange(this.value)"
+                                        class="w-full px-3 py-2 text-[14px] text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-700">
+                                    <option value="belum_dikerjakan" {{ old('status', $tugas->status) === 'belum_dikerjakan' ? 'selected' : '' }}>Belum Dikerjakan</option>
+                                    <option value="sedang_dikerjakan" {{ old('status', $tugas->status) === 'sedang_dikerjakan' ? 'selected' : '' }}>Sedang Dikerjakan</option>
+                                    <option value="selesai" {{ old('status', $tugas->status) === 'selesai' || old('status', $tugas->status) === 'sudah_dikerjakan' ? 'selected' : '' }}>Sudah Dikerjakan (Selesai)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label for="lapor_progres_persen" class="text-[13px] font-semibold text-slate-900">
+                                        Estimasi Progres (%)
+                                    </label>
+                                    <span class="text-xs text-slate-600"><span class="font-mono tabular-nums">100%</span> = Selesai</span>
+                                </div>
+                                <div class="flex items-stretch">
+                                    <input id="lapor_progres_persen" name="progres_persen" type="number" min="0" max="100"
+                                           value="{{ old('progres_persen', $tugas->progres_persen) }}"
+                                           oninput="handleLaporProgresInput(this.value)"
+                                           class="flex-1 min-w-0 px-3 py-2 text-[14px] text-slate-900 text-right bg-white border border-slate-300 rounded-l-md focus:outline-none focus:border-blue-700 font-mono tabular-nums"
+                                           placeholder="0-100">
+                                    <span class="inline-flex items-center px-3 py-2 text-[13px] font-medium text-slate-600 bg-slate-50 border border-l-0 border-slate-300 rounded-r-md shrink-0">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Catatan Kendala / Penjelasan --}}
+                        <div class="pt-1">
+                            <label for="catatan_kendala" class="block text-[13px] font-semibold text-slate-900 mb-1.5">
+                                Catatan Panitia / Kendala yang Ditemui
+                            </label>
+                            <textarea id="catatan_kendala" name="catatan_kendala" rows="3"
+                                      class="w-full px-3 py-2 text-[14px] text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-700 @error('catatan_kendala') border-rose-600 @enderror"
+                                      placeholder="Tuliskan keterangan detail bukti, link alternatif, atau kendala lapangan jika ada...">{{ old('catatan_kendala') }}</textarea>
+                            @error('catatan_kendala')
+                                <div class="text-rose-700 text-xs font-medium mt-1.5">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        {{-- Tombol Aksi --}}
+                        <div class="flex flex-wrap items-center gap-2.5 pt-4 border-t border-slate-200">
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">send</span>
+                                <span>Kirim Laporan</span>
+                            </button>
+                            <a href="{{ route('staff.tugas-saya') }}" class="inline-flex items-center px-4 py-2 text-[13px] font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors no-underline">
+                                Batal
+                            </a>
+                        </div>
+                    </form>
                 </div>
-                @endif
             </div>
         </div>
 
-        {{-- Riwayat Pengumpulan --}}
-        <div class="bg-white rounded-xl border border-slate-200/80 p-5 shadow-xs">
-            <h4 class="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-3">Riwayat Pengumpulan</h4>
-            <div class="divide-y divide-slate-100">
-                @forelse($tugas->pengumpulan->sortByDesc('dikirim_pada') as $p)
-                <div class="py-2.5 first:pt-0 last:pb-0">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs text-slate-500 font-medium">{{ $p->dikirim_pada->format('d M Y, H:i') }}</span>
-                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium {{ $p->badge_verifikasi['class'] }}">
-                            {{ $p->badge_verifikasi['label'] }}
+        {{-- Kolom Kanan: Informasi Tugas & Riwayat Pengumpulan --}}
+        <div class="lg:col-span-4 flex flex-col space-y-5">
+
+            {{-- Informasi Tugas --}}
+            <div class="bg-white border border-slate-200 rounded-lg">
+                <div class="px-4 py-3 border-b border-slate-200">
+                    <h2 class="text-[14px] font-semibold text-slate-900 m-0">Informasi Tugas</h2>
+                </div>
+                <div class="p-4 space-y-4">
+                    <div>
+                        <span class="block text-xs font-medium text-slate-600 mb-1">Divisi Panitia</span>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-sans font-medium bg-slate-50 text-slate-900 border border-slate-200">
+                            {{ $tugas->divisi->nama_divisi }}
                         </span>
                     </div>
-                    @if($p->jumlah_progres > 0)
-                        <p class="text-xs text-slate-700 font-medium">Progres: +{{ $p->jumlah_progres }}</p>
-                    @endif
-                    @if($p->catatan_ketua)
-                        <p class="text-xs text-slate-600 font-medium mt-0.5 italic">"{{ Str::limit($p->catatan_ketua, 80) }}"</p>
+
+                    <div>
+                        <span class="block text-xs font-medium text-slate-600 mb-1.5">Tipe &amp; Prioritas</span>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-sans font-medium bg-slate-50 text-slate-900 border border-slate-200 capitalize">
+                                {{ $tugas->tipe_target }}
+                            </span>
+                            @if($tugas->prioritas === 'mendesak')
+                                <span class="font-sans text-xs font-semibold text-rose-700">Mendesak</span>
+                            @elseif($tugas->prioritas === 'tinggi')
+                                <span class="font-sans text-xs font-medium text-amber-700">Tinggi</span>
+                            @elseif($tugas->prioritas === 'sedang')
+                                <span class="font-sans text-xs font-normal text-slate-600">Sedang</span>
+                            @else
+                                <span class="font-sans text-xs font-normal text-slate-600">Rendah</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5 text-[13px]">
+                            <span class="text-slate-600 font-medium">Progres Saat Ini</span>
+                            <div class="flex items-center gap-1.5">
+                                @if($tugas->tipe_target === 'numerik' && $tugas->target_jumlah)
+                                    <span class="text-xs text-slate-600 font-mono tabular-nums">
+                                        ({{ $tugas->jumlah_tercapai }}/{{ $tugas->target_jumlah }})
+                                    </span>
+                                @endif
+                                <span class="font-bold font-mono tabular-nums text-slate-900">{{ $tugas->progres_persen }}%</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-valuenow="{{ $tugas->progres_persen }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="h-full rounded-full {{ $tugas->progres_persen >= 100 ? 'bg-emerald-600' : 'bg-blue-700' }}"
+                                 style="width: {{ min(100, max(0, $tugas->progres_persen)) }}%;"></div>
+                        </div>
+                    </div>
+
+                    @if($tugas->tenggat_waktu)
+                        <div>
+                            <span class="block text-xs font-medium text-slate-600 mb-1">Batas Waktu</span>
+                            <div class="flex flex-wrap items-center gap-2 text-[13px] {{ $tugas->tenggat_waktu->isPast() && $tugas->status !== 'selesai' ? 'text-rose-800 font-semibold' : 'text-slate-900 font-medium' }}">
+                                <span class="inline-flex items-center gap-1.5 font-mono tabular-nums">
+                                    <span class="material-symbols-outlined text-[16px]">event</span>
+                                    <span>{{ $tugas->tenggat_waktu->format('d/m/Y') }}</span>
+                                </span>
+                                @if($tugas->tenggat_waktu->isPast() && $tugas->status !== 'selesai')
+                                    <span class="font-sans text-xs font-semibold text-rose-700">Terlambat</span>
+                                @endif
+                            </div>
+                        </div>
                     @endif
                 </div>
-                @empty
-                <p class="text-xs text-slate-500 font-medium">Belum ada pengumpulan.</p>
-                @endforelse
             </div>
+
+            {{-- Riwayat Pengumpulan --}}
+            <div class="bg-white border border-slate-200 rounded-lg">
+                <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <h2 class="text-[14px] font-semibold text-slate-900 m-0">Riwayat Laporan</h2>
+                    <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-slate-50 text-slate-900 border border-slate-200 tabular-nums">
+                        {{ $tugas->pengumpulan->count() }}
+                    </span>
+                </div>
+
+                <div class="divide-y divide-slate-200">
+                    @forelse($tugas->pengumpulan->sortByDesc('dikirim_pada') as $p)
+                        <div class="p-4 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs text-slate-600 font-mono tabular-nums">
+                                    {{ $p->dikirim_pada ? $p->dikirim_pada->format('d/m/Y H:i') : '—' }}
+                                </span>
+                                @if($p->status_verifikasi === 'disetujui')
+                                    <span class="font-sans text-xs font-medium text-emerald-700">Disetujui</span>
+                                @elseif($p->status_verifikasi === 'perlu_revisi')
+                                    <span class="font-sans text-xs font-semibold text-rose-700">Ditolak</span>
+                                @else
+                                    <span class="font-sans text-xs font-medium text-amber-700">Menunggu</span>
+                                @endif
+                            </div>
+
+                            @if($p->jumlah_progres > 0)
+                                <div class="text-[13px] text-slate-900 font-sans">
+                                    Progres ditambah: <strong class="font-mono tabular-nums text-emerald-800">+{{ $p->jumlah_progres }}</strong>
+                                </div>
+                            @endif
+
+                            @if($p->tautan_berkas)
+                                <div class="truncate">
+                                    @if(Str::startsWith($p->tautan_berkas, ['http://', 'https://']))
+                                        <a href="{{ $p->tautan_berkas }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[13px] font-medium text-blue-700 hover:underline no-underline">
+                                            <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+                                            <span>Lihat Dokumen</span>
+                                        </a>
+                                    @else
+                                        <span class="text-xs text-slate-600 font-mono">{{ $p->tautan_berkas }}</span>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if($p->catatan_ketua)
+                                <div class="border-l-2 border-blue-700 pl-3 mt-1.5 text-xs text-slate-600 leading-relaxed">
+                                    <strong class="block text-slate-900 font-semibold mb-0.5">Feedback Ketua:</strong>
+                                    {{ $p->catatan_ketua }}
+                                </div>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="p-5 text-center text-[13px] text-slate-600">
+                            Belum ada riwayat pengumpulan.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
-
 @endsection
 
 @push('scripts')
 <script>
-    function updateChecklist() {
-        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+    function updateChecklistStatus() {
+        const checkboxes = document.querySelectorAll('.checklist-item');
         const checked = Array.from(checkboxes).filter(cb => cb.checked).length;
         const total = checkboxes.length;
-        document.getElementById('checklist_status').value = `Checklist: ${checked}/${total} selesai`;
+        document.getElementById('checklist_status').value = `Checklist: ${checked}/${total} terverifikasi`;
     }
 
     function handleLaporProgresInput(val) {

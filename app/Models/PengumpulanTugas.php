@@ -50,10 +50,10 @@ class PengumpulanTugas extends Model
     public function getBadgeVerifikasiAttribute(): array
     {
         return match ($this->status_verifikasi) {
-            'menunggu'     => ['label' => 'Menunggu Review', 'class' => 'bg-amber-50 text-amber-700'],
-            'disetujui'    => ['label' => 'Disetujui', 'class' => 'bg-emerald-50 text-emerald-700'],
-            'perlu_revisi' => ['label' => 'Perlu Revisi', 'class' => 'bg-red-50 text-red-700'],
-            default        => ['label' => $this->status_verifikasi, 'class' => 'bg-slate-100 text-slate-600'],
+            'menunggu'     => ['label' => 'Menunggu Review', 'class' => 'font-sans text-xs font-medium text-amber-700'],
+            'disetujui'    => ['label' => 'Disetujui', 'class' => 'font-sans text-xs font-medium text-emerald-700'],
+            'perlu_revisi' => ['label' => 'Perlu Revisi', 'class' => 'font-sans text-xs font-semibold text-rose-700'],
+            default        => ['label' => $this->status_verifikasi, 'class' => 'font-sans text-xs font-normal text-slate-600'],
         };
     }
 }

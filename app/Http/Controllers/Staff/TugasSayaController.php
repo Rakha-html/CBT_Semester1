@@ -8,6 +8,7 @@ use App\Models\RiwayatAktivitas;
 use App\Models\Tugas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class TugasSayaController extends Controller
 {
@@ -25,7 +26,39 @@ class TugasSayaController extends Controller
             ->latest()
             ->get();
 
-        return view('staff.tugas-saya', compact('tugas'));
+        $totalTugas = $tugas->count();
+        $selesaiCount = $tugas->filter(fn($t) => $t->status === 'selesai' || $t->status === 'sudah_dikerjakan')->count();
+        $menungguCount = $tugas->filter(function($t) {
+            $latest = $t->pengumpulan->first();
+            return $latest && $latest->status_verifikasi === 'menunggu';
+        })->count();
+        $perluRevisiCount = $tugas->filter(function($t) {
+            $latest = $t->pengumpulan->first();
+            return $latest && $latest->status_verifikasi === 'perlu_revisi';
+        })->count();
+        $dalamProsesCount = $tugas->filter(fn($t) => $t->status === 'sedang_dikerjakan')->count();
+
+        // Rata-rata capaian divisi panitia
+        $divisi = $user->divisi;
+        $divisiTasks = $user->divisi_id ? Tugas::where('divisi_id', $user->divisi_id)->get() : $tugas;
+        $capaianDivisi = $divisiTasks->count() > 0 ? round($divisiTasks->avg('progres_persen'), 1) : 0.0;
+
+        $tugasPerluRevisi = $tugas->first(function($t) {
+            $latest = $t->pengumpulan->first();
+            return $latest && $latest->status_verifikasi === 'perlu_revisi';
+        });
+
+        return view('staff.tugas-saya', compact(
+            'tugas',
+            'totalTugas',
+            'selesaiCount',
+            'menungguCount',
+            'perluRevisiCount',
+            'dalamProsesCount',
+            'capaianDivisi',
+            'tugasPerluRevisi',
+            'divisi'
+        ));
     }
 
     /**
@@ -98,8 +131,6 @@ class TugasSayaController extends Controller
             $updateData['jumlah_tercapai'] = (int) round(($progresPersen / 100) * $tugas->target_jumlah);
         }
 
-        $tugas->update($updateData);
-
         $kategoriLabel = match ($status) {
             'belum_dikerjakan'  => 'Belum Dikerjakan',
             'sedang_dikerjakan' => 'Sedang Dikerjakan',
@@ -107,14 +138,18 @@ class TugasSayaController extends Controller
             default             => $status,
         };
 
-        // Catat riwayat aktivitas
-        RiwayatAktivitas::create([
-            'tugas_id'        => $tugas->id,
-            'admin_id'        => $user->id,
-            'jenis_aktivitas' => 'progres_dikirim',
-            'keterangan'      => "{$user->nama_lengkap} memperbarui status tugas menjadi \"{$kategoriLabel}\" dengan progres {$progresPersen}%.",
-            'created_at'      => now(),
-        ]);
+        DB::transaction(function () use ($tugas, $updateData, $user, $kategoriLabel, $progresPersen) {
+            $tugas->update($updateData);
+
+            // Catat riwayat aktivitas
+            RiwayatAktivitas::create([
+                'tugas_id'        => $tugas->id,
+                'admin_id'        => $user->id,
+                'jenis_aktivitas' => 'progres_dikirim',
+                'keterangan'      => "{$user->nama_lengkap} memperbarui status tugas menjadi \"{$kategoriLabel}\" dengan progres {$progresPersen}%.",
+                'created_at'      => now(),
+            ]);
+        });
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -158,16 +193,6 @@ class TugasSayaController extends Controller
 
         $validated = $request->validate($rules);
 
-        $pengumpulan = PengumpulanTugas::create([
-            'tugas_id'          => $tugas->id,
-            'dikirim_oleh'      => $user->id,
-            'jumlah_progres'    => $validated['jumlah_progres'] ?? 0,
-            'tautan_berkas'     => $validated['tautan_berkas'] ?? null,
-            'catatan_kendala'   => $validated['catatan_kendala'] ?? null,
-            'status_verifikasi' => 'menunggu',
-            'dikirim_pada'      => now(),
-        ]);
-
         // Hitung progres baru jika diberikan
         $newStatus = $request->input('status', $tugas->status);
         $newPersen = $request->has('progres_persen') ? (int) $request->input('progres_persen') : $tugas->progres_persen;
@@ -189,21 +214,138 @@ class TugasSayaController extends Controller
             }
         }
 
-        $tugas->update([
-            'status'         => $newStatus,
-            'progres_persen' => $newPersen,
-        ]);
+        DB::transaction(function () use ($tugas, $user, $validated, $newStatus, $newPersen) {
+            PengumpulanTugas::create([
+                'tugas_id'          => $tugas->id,
+                'dikirim_oleh'      => $user->id,
+                'jumlah_progres'    => $validated['jumlah_progres'] ?? 0,
+                'tautan_berkas'     => $validated['tautan_berkas'] ?? null,
+                'catatan_kendala'   => $validated['catatan_kendala'] ?? null,
+                'status_verifikasi' => 'menunggu',
+                'dikirim_pada'      => now(),
+            ]);
 
-        // Catat riwayat
-        RiwayatAktivitas::create([
-            'tugas_id'        => $tugas->id,
-            'admin_id'        => $user->id,
-            'jenis_aktivitas' => 'progres_dikirim',
-            'keterangan'      => $user->nama_lengkap . ' mengirim laporan progres untuk tugas "' . $tugas->judul_tugas . '" (' . $newPersen . '%).',
-            'created_at'      => now(),
-        ]);
+            $tugas->update([
+                'status'         => $newStatus,
+                'progres_persen' => $newPersen,
+            ]);
+
+            RiwayatAktivitas::create([
+                'tugas_id'        => $tugas->id,
+                'admin_id'        => $user->id,
+                'jenis_aktivitas' => 'progres_dikirim',
+                'keterangan'      => $user->nama_lengkap . ' mengirim laporan progres untuk tugas "' . $tugas->judul_tugas . '" (' . $newPersen . '%).',
+                'created_at'      => now(),
+            ]);
+        });
 
         return redirect()->route('staff.tugas-saya')
             ->with('success', 'Laporan progres berhasil dikirim dan menunggu verifikasi.');
+    }
+
+    /**
+     * Halaman Riwayat Laporan panitia yang sedang login.
+     */
+    public function riwayatLaporan(Request $request)
+    {
+        $user = Auth::user();
+        $divisi = $user->divisi;
+
+        $baseQuery = PengumpulanTugas::where('dikirim_oleh', $user->id);
+
+        $totalCount = (clone $baseQuery)->count();
+        $disetujuiCount = (clone $baseQuery)->where('status_verifikasi', 'disetujui')->count();
+        $menungguCount = (clone $baseQuery)->where('status_verifikasi', 'menunggu')->count();
+        $revisiCount = (clone $baseQuery)->where('status_verifikasi', 'perlu_revisi')->count();
+
+        $query = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
+            ->where('dikirim_oleh', $user->id)
+            ->latest('dikirim_pada');
+
+        if ($request->filled('status_verifikasi')) {
+            $query->where('status_verifikasi', $request->status_verifikasi);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('tugas', function ($qt) use ($search) {
+                    $qt->where('judul_tugas', 'like', "%{$search}%");
+                })->orWhere('catatan_kendala', 'like', "%{$search}%")
+                  ->orWhere('catatan_ketua', 'like', "%{$search}%");
+            });
+        }
+
+        $riwayat = $query->paginate(12)->withQueryString();
+
+        return view('staff.riwayat-laporan', compact(
+            'riwayat',
+            'divisi',
+            'totalCount',
+            'disetujuiCount',
+            'menungguCount',
+            'revisiCount'
+        ));
+    }
+
+    /**
+     * Halaman Arsip Publikasi / Deliverables divisi panitia.
+     */
+    public function arsipPublikasi(Request $request)
+    {
+        $user = Auth::user();
+        $divisi = $user->divisi;
+
+        $scopeDivisi = function ($q) use ($user) {
+            if ($user->divisi_id) {
+                $q->whereHas('tugas', fn ($qt) => $qt->where('divisi_id', $user->divisi_id));
+            } else {
+                $q->where('dikirim_oleh', $user->id);
+            }
+        };
+
+        $query = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
+            ->where($scopeDivisi)
+            ->where(function ($q) {
+                $q->where('status_verifikasi', 'disetujui')
+                  ->orWhereNotNull('tautan_berkas');
+            })
+            ->latest('dikirim_pada');
+
+        if ($request->filled('status_verifikasi')) {
+            $query->where('status_verifikasi', $request->status_verifikasi);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('tugas', function ($qt) use ($search) {
+                    $qt->where('judul_tugas', 'like', "%{$search}%");
+                })->orWhere('tautan_berkas', 'like', "%{$search}%")
+                  ->orWhereHas('pengirim', function ($qp) use ($search) {
+                      $qp->where('nama_lengkap', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $arsip = $query->paginate(12)->withQueryString();
+
+        $totalArsip = PengumpulanTugas::where($scopeDivisi)
+            ->where(fn ($q) => $q->where('status_verifikasi', 'disetujui')->orWhereNotNull('tautan_berkas'))
+            ->count();
+        $terverifikasiCount = PengumpulanTugas::where($scopeDivisi)
+            ->where('status_verifikasi', 'disetujui')
+            ->count();
+        $berkasCount = PengumpulanTugas::where($scopeDivisi)
+            ->whereNotNull('tautan_berkas')
+            ->count();
+
+        return view('staff.arsip-publikasi', compact(
+            'arsip',
+            'divisi',
+            'totalArsip',
+            'terverifikasiCount',
+            'berkasCount'
+        ));
     }
 }

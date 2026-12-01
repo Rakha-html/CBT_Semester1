@@ -1,282 +1,323 @@
 @extends('layouts.app')
 
 @section('title', 'Bukti Laporan Tugas - SIM Monitoring SPMB')
-@section('page-title', 'Bukti Laporan Tugas')
-@section('page-subtitle', 'Penerimaan dan verifikasi bukti deliverables dari panitia pelaksana SPMB')
+
+@include('admin.partials.datatables-assets')
 
 @section('content')
+<div class="space-y-5 font-sans text-slate-900">
 
-{{-- Summary Metric Cards --}}
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-    <div class="bg-white rounded-xl border border-slate-200/80 p-4 text-center shadow-xs">
-        <p class="text-2xl font-bold text-slate-900 tracking-tight">{{ $totalLaporan }}</p>
-        <p class="text-xs text-slate-500 font-medium mt-1">Total Laporan Masuk</p>
+    {{-- Header Halaman (Tanpa Filler Subjudul Panjang) --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <h1 class="text-xl font-semibold text-slate-900 tracking-tight m-0">Bukti Laporan Tugas</h1>
+        <span class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-md text-xs font-medium bg-white text-slate-700 border border-slate-300 shrink-0">
+            <span class="material-symbols-outlined text-[16px] text-blue-700">verified_user</span>
+            <span>Panel Verifikasi Ketua</span>
+        </span>
     </div>
-    <div class="bg-white rounded-xl border border-slate-200/80 p-4 text-center shadow-xs">
-        <p class="text-2xl font-bold text-amber-600 tracking-tight">{{ $menungguVerifikasi }}</p>
-        <p class="text-xs text-slate-500 font-medium mt-1">Menunggu Verifikasi</p>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200/80 p-4 text-center shadow-xs">
-        <p class="text-2xl font-bold text-emerald-600 tracking-tight">{{ $disetujuiCount }}</p>
-        <p class="text-xs text-slate-500 font-medium mt-1">Telah Disetujui</p>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200/80 p-4 text-center shadow-xs">
-        <p class="text-2xl font-bold text-red-600 tracking-tight">{{ $perluRevisiCount }}</p>
-        <p class="text-xs text-slate-500 font-medium mt-1">Perlu Revisi</p>
-    </div>
-</div>
 
-{{-- Filter & Search Bar --}}
-<div class="bg-white rounded-xl border border-slate-200/80 p-3.5 mb-6 shadow-xs">
-    <form method="GET" action="{{ route('admin.bukti-laporan') }}" class="flex flex-col sm:flex-row gap-2.5">
-        {{-- Filter Status Verifikasi --}}
-        <select name="status_verifikasi" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
-            <option value="">Semua Status Verifikasi</option>
-            <option value="menunggu" {{ request('status_verifikasi') === 'menunggu' ? 'selected' : '' }}>Menunggu Verifikasi</option>
-            <option value="disetujui" {{ request('status_verifikasi') === 'disetujui' ? 'selected' : '' }}>Telah Disetujui</option>
-            <option value="perlu_revisi" {{ request('status_verifikasi') === 'perlu_revisi' ? 'selected' : '' }}>Perlu Revisi</option>
-        </select>
-
-        {{-- Filter Divisi --}}
-        <select name="divisi_id" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
-            <option value="">Semua Divisi</option>
-            @foreach($divisiList as $d)
-                <option value="{{ $d->id }}" {{ request('divisi_id') == $d->id ? 'selected' : '' }}>{{ $d->nama_divisi }}</option>
-            @endforeach
-        </select>
-
-        {{-- Pencarian --}}
-        <div class="relative flex-1">
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
+    {{-- 1. Strip Ringkasan Metrik (Terintegrasi, Tanpa Nested Card) --}}
+    <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+            <div class="p-4 sm:px-5">
+                <div class="text-xs font-semibold text-slate-600 mb-2">Total Laporan Masuk</div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="font-mono tabular-nums text-[26px] font-semibold text-slate-900 leading-tight">{{ $totalLaporan }}</span>
+                    <span class="text-[13px] text-slate-600">seluruh panitia</span>
+                </div>
             </div>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari panitia / tugas..."
-                class="w-full pl-9 pr-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors">
+
+            <div class="p-4 sm:px-5 {{ $menungguVerifikasi > 0 ? 'bg-amber-50/60' : '' }}">
+                <div class="text-xs font-semibold mb-2 {{ $menungguVerifikasi > 0 ? 'text-amber-800' : 'text-slate-600' }}">
+                    Menunggu Verifikasi
+                </div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="font-mono tabular-nums text-[26px] font-semibold leading-tight {{ $menungguVerifikasi > 0 ? 'text-amber-800' : 'text-slate-900' }}">{{ $menungguVerifikasi }}</span>
+                    <span class="text-[13px] {{ $menungguVerifikasi > 0 ? 'text-amber-800 font-semibold' : 'text-slate-600' }}">
+                        {{ $menungguVerifikasi > 0 ? 'perlu tindakan' : 'selesai' }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-4 sm:px-5">
+                <div class="text-xs font-semibold text-slate-600 mb-2">Telah Disetujui</div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="font-mono tabular-nums text-[26px] font-semibold text-emerald-800 leading-tight">{{ $disetujuiCount }}</span>
+                    <span class="text-[13px] text-slate-600">laporan valid</span>
+                </div>
+            </div>
+
+            <div class="p-4 sm:px-5">
+                <div class="text-xs font-semibold text-slate-600 mb-2">Perlu Revisi</div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                    <span class="font-mono tabular-nums text-[26px] font-semibold leading-tight {{ $perluRevisiCount > 0 ? 'text-rose-800' : 'text-slate-900' }}">{{ $perluRevisiCount }}</span>
+                    <span class="text-[13px] text-slate-600">dikembalikan</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- 2. Bar Filter & Pencarian --}}
+    <form id="buktiFilterForm" method="GET" action="{{ route('admin.bukti-laporan') }}" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+        <div class="md:col-span-3">
+            <select id="filterStatusVerifikasi" name="status_verifikasi"
+                    class="w-full h-9 px-3 text-[13px] text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-700">
+                <option value="">Semua Status Verifikasi</option>
+                <option value="menunggu" {{ request('status_verifikasi') === 'menunggu' ? 'selected' : '' }}>Menunggu Verifikasi</option>
+                <option value="disetujui" {{ request('status_verifikasi') === 'disetujui' ? 'selected' : '' }}>Telah Disetujui</option>
+                <option value="perlu_revisi" {{ request('status_verifikasi') === 'perlu_revisi' ? 'selected' : '' }}>Perlu Revisi</option>
+            </select>
         </div>
 
-        <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg shadow-sm shadow-blue-600/20 transition-colors shrink-0">
-            Filter
-        </button>
-        @if(request()->hasAny(['status_verifikasi', 'divisi_id', 'search']))
-            <a href="{{ route('admin.bukti-laporan') }}" class="px-3.5 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors shrink-0 text-center">
-                Reset
-            </a>
-        @endif
+        <div class="md:col-span-3">
+            <select id="filterDivisiId" name="divisi_id"
+                    class="w-full h-9 px-3 text-[13px] text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-700">
+                <option value="">Semua Divisi</option>
+                @foreach($divisiList as $d)
+                    <option value="{{ $d->id }}" {{ request('divisi_id') == $d->id ? 'selected' : '' }}>{{ $d->nama_divisi }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="md:col-span-4 relative">
+            <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-slate-600">search</span>
+            <input id="filterSearchInput" type="text" name="search" value="{{ request('search') }}" placeholder="Cari panitia / tugas..."
+                   class="w-full h-9 pl-9 pr-3 text-[13px] text-slate-900 bg-white border border-slate-300 rounded-md placeholder:text-slate-600 focus:outline-none focus:border-blue-700">
+        </div>
+
+        <div class="md:col-span-2 flex items-center gap-1.5">
+            <button type="submit"
+                    class="flex-1 h-9 px-3 inline-flex items-center justify-center gap-1.5 text-[13px] font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors">
+                <span class="material-symbols-outlined text-[16px]">filter_alt</span>
+                <span>Filter</span>
+            </button>
+            <button id="btnResetBuktiFilter" type="button"
+                    class="{{ request()->hasAny(['status_verifikasi', 'divisi_id', 'search']) ? 'inline-flex' : 'hidden' }} h-9 px-2.5 items-center justify-center text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors"
+                    title="Reset Filter">
+                <span class="material-symbols-outlined text-[17px]">restart_alt</span>
+            </button>
+        </div>
     </form>
+
+    {{-- 3. Tabel Bukti Laporan --}}
+    <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-[15px] font-semibold text-slate-900 m-0">Daftar Bukti Laporan</h2>
+        </div>
+
+        <table id="bukti-laporan-table" class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-slate-50 font-sans text-slate-600 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
+                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Pengirim &amp; Divisi</th>
+                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Tugas Terkait</th>
+                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Bukti Deliverables</th>
+                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Status Verifikasi</th>
+                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Waktu Kirim</th>
+                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-right">Aksi Verifikasi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-[13px] text-slate-900"></tbody>
+        </table>
+    </div>
 </div>
 
-{{-- Submissions List --}}
-@if($pengumpulanList->isEmpty())
-    <div class="bg-white rounded-xl border border-slate-200/80 p-10 text-center shadow-xs">
-        <div class="flex items-center justify-center w-12 h-12 mx-auto mb-3 rounded-lg bg-slate-100 text-slate-500">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-            </svg>
-        </div>
-        <h3 class="text-sm font-semibold text-slate-900 mb-1">Belum Ada Bukti Laporan</h3>
-        <p class="text-xs text-slate-500 font-medium">Tidak ada data bukti laporan tugas yang sesuai dengan kriteria filter.</p>
-    </div>
-@else
-    {{-- Parent divide-y container for list items (no card-ception) --}}
-    <div class="bg-white rounded-xl border border-slate-200/80 divide-y divide-slate-100 shadow-xs overflow-hidden">
-        @foreach($pengumpulanList as $p)
-        <div class="p-5 sm:p-6 hover:bg-slate-50/40 transition-colors">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
-                {{-- Panitia Info --}}
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-blue-50 border border-blue-100 text-blue-700 flex items-center justify-center font-semibold text-xs shrink-0">
-                        {{ strtoupper(substr($p->pengirim->nama_lengkap, 0, 2)) }}
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h4 class="text-sm font-semibold text-slate-900">{{ $p->pengirim->nama_lengkap }}</h4>
-                            <span class="text-xs px-2 py-0.5 rounded-md font-medium bg-slate-100 text-slate-600 border border-slate-200/70">
-                                {{ $p->tugas->divisi->nama_divisi }}
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-500 font-medium mt-0.5">
-                            Dikirim: <span class="text-slate-700 font-semibold">{{ $p->dikirim_pada ? $p->dikirim_pada->format('d M Y, H:i') : '—' }}</span>
-                            ({{ $p->dikirim_pada ? $p->dikirim_pada->diffForHumans() : '' }})
-                        </p>
-                    </div>
-                </div>
-
-                {{-- Status Badge & Review Link --}}
-                <div class="flex items-center gap-2 shrink-0">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium {{ $p->badge_verifikasi['class'] }}">
-                        {{ $p->badge_verifikasi['label'] }}
-                    </span>
-                    <a href="{{ route('admin.review', $p->tugas) }}"
-                       class="text-xs text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1 px-2 py-1 rounded-md hover:bg-blue-50 transition-colors">
-                        Review Tugas &rarr;
-                    </a>
-                </div>
+{{-- Modal Verifikasi --}}
+<div id="modalVerifikasiLaporan" data-ui-overlay data-ui-type="modal" tabindex="-1" aria-labelledby="modalVerifikasiLaporanTitle" aria-hidden="true"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 p-4">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <form id="formVerifikasiLaporan" method="POST" action="">
+            @csrf
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+                <h2 class="text-[15px] font-semibold text-slate-900 m-0" id="modalVerifikasiLaporanTitle">Verifikasi Bukti Laporan</h2>
+                <button type="button" data-modal-close aria-label="Tutup"
+                        class="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                    <span class="material-symbols-outlined text-[19px]">close</span>
+                </button>
             </div>
 
-            {{-- Task Info & Deliverables Details in Clean Grid without sub-cards --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 py-3.5">
-                {{-- Left: Judul Tugas & Metadata --}}
+            <div class="p-4 space-y-4">
+                <div class="p-3 rounded-md bg-slate-50 border border-slate-200">
+                    <div class="text-[14px] font-semibold text-slate-900 truncate" id="modalTugasJudul">-</div>
+                    <div class="text-[13px] text-slate-600 mt-0.5" id="modalPengirimText">-</div>
+                </div>
+
                 <div>
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Tugas Terkait</span>
-                    <h5 class="text-xs font-semibold text-slate-900 mb-1.5">{{ $p->tugas->judul_tugas }}</h5>
-                    <div class="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                        <span>Tipe: <span class="text-slate-700 capitalize font-medium">{{ $p->tugas->tipe_target }}</span></span>
-                        <span>&middot;</span>
-                        <span>Prioritas: <span class="capitalize font-medium">{{ $p->tugas->prioritas }}</span></span>
-                        <span>&middot;</span>
-                        <span>Progres: <span class="text-slate-900 font-semibold">{{ $p->tugas->progres_persen }}%</span></span>
+                    <label class="block text-[13px] font-semibold text-slate-900 mb-2">
+                        Keputusan Verifikasi <span class="text-rose-700">*</span>
+                    </label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <input type="radio" class="peer sr-only" name="aksi" id="modalAksiDisetujui" value="disetujui" required>
+                            <label for="modalAksiDisetujui"
+                                   class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-[13px] font-medium text-emerald-800 bg-white border border-emerald-200 rounded-md hover:bg-emerald-50 cursor-pointer peer-checked:bg-emerald-700 peer-checked:text-white peer-checked:border-emerald-700 transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">check_circle</span>
+                                <span>Setujui (ACC)</span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <input type="radio" class="peer sr-only" name="aksi" id="modalAksiRevisi" value="perlu_revisi" required>
+                            <label for="modalAksiRevisi"
+                                   class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-[13px] font-medium text-rose-800 bg-white border border-rose-200 rounded-md hover:bg-rose-50 cursor-pointer peer-checked:bg-rose-700 peer-checked:text-white peer-checked:border-rose-700 transition-colors">
+                                <span class="material-symbols-outlined text-[17px]">replay</span>
+                                <span>Tolak / Revisi</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
-                {{-- Right: Bukti Laporan & Progres --}}
                 <div>
-                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">Bukti Deliverables</span>
-
-                    @if($p->tugas->tipe_target === 'numerik')
-                        <div class="flex items-center gap-2 mb-1.5">
-                            <span class="text-xs text-slate-600 font-medium">Progres Kuantitas:</span>
-                            <span class="text-xs font-semibold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">
-                                +{{ $p->jumlah_progres }} dokumen/item
-                            </span>
-                        </div>
-                    @endif
-
-                    @if($p->tautan_berkas)
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-xs text-slate-600 font-medium">Link Bukti:</span>
-                            @if(Str::startsWith($p->tautan_berkas, ['http://', 'https://']))
-                                <a href="{{ $p->tautan_berkas }}" target="_blank" rel="noopener noreferrer"
-                                   class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-100 transition-colors shadow-xs truncate max-w-xs">
-                                    <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
-                                    </svg>
-                                    Buka Dokumen &nearr;
-                                </a>
-                            @else
-                                <span class="text-xs font-mono bg-slate-50 px-2 py-0.5 rounded border border-slate-200 text-slate-700">
-                                    {{ $p->tautan_berkas }}
-                                </span>
-                            @endif
-                        </div>
-                    @endif
-
-                    @if($p->catatan_kendala)
-                        <div class="mt-2 text-xs text-slate-600">
-                            <span class="font-medium text-slate-700">Catatan Panitia:</span>
-                            <p class="mt-0.5 italic text-slate-600 font-medium leading-relaxed">"{{ $p->catatan_kendala }}"</p>
-                        </div>
-                    @endif
-                </div>
-            </div>
-
-            {{-- Catatan Ketua jika sudah diverifikasi / revisi --}}
-            @if($p->catatan_ketua)
-                <div class="mb-3.5 p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/80 text-xs">
-                    <span class="font-medium text-amber-800 flex items-center gap-1 mb-0.5">
-                        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
-                        </svg>
-                        Feedback Ketua SPMB:
-                    </span>
-                    <p class="text-amber-900 leading-relaxed">{{ $p->catatan_ketua }}</p>
-                </div>
-            @endif
-
-            {{-- Action Buttons: Setujui / Minta Revisi (Soft low-contrast buttons per Rule 4) --}}
-            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <span class="text-xs text-slate-500 font-medium">
-                    Aksi Verifikasi:
-                </span>
-
-                <div class="flex items-center gap-2">
-                    {{-- Form Setujui --}}
-                    <form method="POST" action="{{ route('admin.bukti-laporan.verifikasi', $p) }}" class="inline">
-                        @csrf
-                        <input type="hidden" name="aksi" value="disetujui">
-                        <button type="submit"
-                            onclick="return confirm('Apakah Anda yakin menyetujui bukti laporan tugas ini?')"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 rounded-md transition-colors">
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                            </svg>
-                            Setujui Laporan
-                        </button>
-                    </form>
-
-                    {{-- Tombol Buka Modal Minta Revisi --}}
-                    <button type="button" onclick="openRevisionModal({{ $p->id }})"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 rounded-md transition-colors">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                        </svg>
-                        Minta Revisi
-                    </button>
-                </div>
-            </div>
-
-            {{-- Modal Minta Revisi --}}
-            <div id="modal-revisi-{{ $p->id }}" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden flex items-center justify-center p-4">
-                <div class="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200/80">
-                    <div class="flex items-center justify-between mb-3.5">
-                        <h4 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                            <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
-                            </svg>
-                            Minta Revisi Laporan
-                        </h4>
-                        <button type="button" onclick="closeRevisionModal({{ $p->id }})" class="p-1 rounded-md text-slate-500 hover:text-slate-700 hover:bg-slate-100">
-                            ✕
-                        </button>
+                    <label for="modalCatatanKetua" class="block text-[13px] font-semibold text-slate-900 mb-1.5">
+                        Catatan / Instruksi Revisi
+                    </label>
+                    <textarea name="catatan_ketua" id="modalCatatanKetua" rows="4"
+                              class="w-full p-2.5 text-[14px] text-slate-900 bg-white border border-slate-300 rounded-md focus:outline-none focus:border-blue-700"
+                              placeholder="Tuliskan catatan perbaikan jika meminta revisi, atau feedback apresiasi jika disetujui..."></textarea>
+                    <div class="text-xs text-slate-600 mt-1.5">
+                        Wajib diisi dengan jelas jika Anda memilih <strong>Tolak / Revisi</strong>.
                     </div>
-
-                    <p class="text-xs text-slate-600 font-medium mb-3.5">
-                        Tuliskan instruksi perbaikan yang jelas kepada <strong>{{ $p->pengirim->nama_lengkap }}</strong> mengenai bukti deliverables ini.
-                    </p>
-
-                    <form method="POST" action="{{ route('admin.bukti-laporan.verifikasi', $p) }}">
-                        @csrf
-                        <input type="hidden" name="aksi" value="perlu_revisi">
-                        <div class="mb-4">
-                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Instruksi Revisi <span class="text-red-500">*</span></label>
-                            <textarea name="catatan_ketua" rows="4" required
-                                class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/50 text-xs text-slate-800 placeholder-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 resize-none"
-                                placeholder="Contoh: Format laporan belum sesuai template, tolong lengkapi bukti dokumentasi pada kolom C...">{{ $p->catatan_ketua }}</textarea>
-                        </div>
-
-                        <div class="flex items-center justify-end gap-2">
-                            <button type="button" onclick="closeRevisionModal({{ $p->id }})"
-                                class="px-3.5 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">
-                                Batal
-                            </button>
-                            <button type="submit"
-                                class="px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm shadow-blue-600/20 transition-colors">
-                                Kirim Catatan Revisi
-                            </button>
-                        </div>
-                    </form>
                 </div>
             </div>
-        </div>
-        @endforeach
+
+            <div class="flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200 bg-slate-50">
+                <button type="button" data-modal-close
+                        class="px-3.5 py-1.5 text-[13px] font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="px-3.5 py-1.5 text-[13px] font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors">
+                    Simpan Keputusan
+                </button>
+            </div>
+        </form>
     </div>
-
-    {{-- Pagination --}}
-    @if($pengumpulanList->hasPages())
-        <div class="mt-4 bg-white rounded-xl border border-slate-200/80 p-3 shadow-xs">
-            {{ $pengumpulanList->links() }}
-        </div>
-    @endif
-@endif
-
-<script>
-    function openRevisionModal(id) {
-        document.getElementById('modal-revisi-' + id).classList.remove('hidden');
-    }
-    function closeRevisionModal(id) {
-        document.getElementById('modal-revisi-' + id).classList.add('hidden');
-    }
-</script>
-
+</div>
 @endsection
+
+@push('scripts')
+<script>
+    function openVerifikasiModal(actionUrl, taskTitle, senderInfo, defaultAksi, existingNote) {
+        const form = document.getElementById('formVerifikasiLaporan');
+        form.action = actionUrl;
+
+        document.getElementById('modalTugasJudul').textContent = taskTitle;
+        document.getElementById('modalPengirimText').textContent = 'Pengirim: ' + senderInfo;
+
+        const radioSetuju = document.getElementById('modalAksiDisetujui');
+        const radioRevisi = document.getElementById('modalAksiRevisi');
+        const textareaCatatan = document.getElementById('modalCatatanKetua');
+
+        textareaCatatan.value = existingNote || '';
+
+        if (defaultAksi === 'perlu_revisi') {
+            radioRevisi.checked = true;
+            textareaCatatan.required = true;
+            setTimeout(() => textareaCatatan.focus(), 150);
+        } else {
+            radioSetuju.checked = true;
+            textareaCatatan.required = false;
+        }
+
+        radioRevisi.onchange = function() {
+            if (this.checked) textareaCatatan.required = true;
+        };
+        radioSetuju.onchange = function() {
+            if (this.checked) textareaCatatan.required = false;
+        };
+
+        window.spmbUi.openModal('modalVerifikasiLaporan');
+    }
+
+    $(function () {
+        const statusEl = $('#filterStatusVerifikasi');
+        const divisiEl = $('#filterDivisiId');
+        const searchEl = $('#filterSearchInput');
+        const resetBtn = $('#btnResetBuktiFilter');
+
+        const toggleResetBtn = () => {
+            const hasFilter = Boolean(statusEl.val() || divisiEl.val() || searchEl.val().trim());
+            resetBtn.toggleClass('hidden', !hasFilter).toggleClass('inline-flex', hasFilter);
+        };
+
+        const table = $('#bukti-laporan-table').DataTable({
+            processing: true,
+            serverSide: true,
+            autoWidth: false,
+            pageLength: 12,
+            pagingType: 'simple_numbers',
+            order: [],
+            dom: 'r<"overflow-x-auto table-scroll"t><"border-t border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px] text-slate-600"ip>',
+            language: window.spmbDataTableLang('Tidak ada bukti laporan yang sesuai kriteria filter.'),
+            ajax: {
+                url: '{{ route("admin.bukti-laporan.data") }}',
+                data: function (d) {
+                    d.status_verifikasi = statusEl.val();
+                    d.divisi_id = divisiEl.val();
+                    d.search_keyword = searchEl.val().trim();
+                }
+            },
+            columnDefs: [
+                { targets: 0, width: '16%' },
+                { targets: 1, width: '20%' },
+                { targets: 2, width: '22%' },
+                { targets: 3, width: '16%' },
+                { targets: 4, width: '12%' },
+                { targets: 5, width: '14%' },
+            ],
+            columns: [
+                { data: 'pengirim_info', name: 'pengirim.nama_lengkap', orderable: true, searchable: false, className: 'py-3 px-3 align-top' },
+                { data: 'tugas_info', name: 'tugas.judul_tugas', orderable: true, searchable: false, className: 'py-3 px-3 align-top' },
+                { data: 'deliverables_info', name: 'deliverables_info', orderable: false, searchable: false, className: 'py-3 px-3 align-top' },
+                { data: 'status_badge', name: 'pengumpulan_tugas.status_verifikasi', orderable: true, searchable: false, className: 'py-3 px-3 align-top text-left' },
+                { data: 'waktu_kirim', name: 'pengumpulan_tugas.dikirim_pada', orderable: true, searchable: false, className: 'py-3 px-3 align-top text-slate-700 whitespace-nowrap' },
+                { data: 'aksi', name: 'aksi', orderable: false, searchable: false, className: 'py-3 px-3 align-top text-right whitespace-nowrap' },
+            ],
+            createdRow: function (row) {
+                $(row).addClass('hover:bg-slate-50/75 transition-colors');
+            }
+        });
+
+        const applyFilters = () => {
+            toggleResetBtn();
+            window.spmbSyncUrlFilters({
+                status_verifikasi: statusEl.val(),
+                divisi_id: divisiEl.val(),
+                search: searchEl.val(),
+            });
+            table.draw();
+        };
+
+        $('#buktiFilterForm').on('submit', function (e) {
+            e.preventDefault();
+            applyFilters();
+        });
+
+        statusEl.on('change', applyFilters);
+        divisiEl.on('change', applyFilters);
+
+        let searchTimer = null;
+        searchEl.on('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(applyFilters, 300);
+        });
+
+        resetBtn.on('click', function () {
+            statusEl.val('');
+            divisiEl.val('');
+            searchEl.val('');
+            applyFilters();
+        });
+
+        $(document).on('click', '.btn-verifikasi-modal', function () {
+            const btn = this;
+            openVerifikasiModal(
+                btn.dataset.action || '',
+                btn.dataset.judul || '-',
+                btn.dataset.pengirim || '-',
+                btn.dataset.aksi || 'disetujui',
+                btn.dataset.catatan || ''
+            );
+        });
+    });
+</script>
+@endpush

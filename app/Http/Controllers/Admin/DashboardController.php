@@ -32,8 +32,8 @@ class DashboardController extends Controller
         $reviewPending = PengumpulanTugas::where('status_verifikasi', 'menunggu')->count();
         $tugasSelesai = Tugas::whereIn('status', ['selesai', 'sudah_dikerjakan'])->count();
 
-        // Capaian per divisi untuk bar chart
-        $divisiCapaian = Divisi::with(['tugas'])->get()->map(function ($divisi) {
+        // Capaian per divisi untuk bar chart (diurutkan berdasarkan nama divisi)
+        $divisiCapaian = Divisi::with(['tugas'])->orderBy('nama_divisi')->get()->map(function ($divisi) {
             $totalTarget = $divisi->tugas->whereNotNull('target_jumlah')->sum('target_jumlah');
             $totalCapaian = $divisi->tugas->sum('jumlah_tercapai');
             $jumlahTugas = $divisi->tugas->count();
@@ -56,6 +56,12 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
+        // Antrean verifikasi laporan terbaru untuk dashboard
+        $antreanLaporan = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
+            ->latest('dikirim_pada')
+            ->take(10)
+            ->get();
+
         return view('admin.dashboard', compact(
             'totalTugas',
             'persentaseProgres',
@@ -63,6 +69,7 @@ class DashboardController extends Controller
             'tugasSelesai',
             'divisiCapaian',
             'tugasTerbaru',
+            'antreanLaporan',
         ));
     }
 }
