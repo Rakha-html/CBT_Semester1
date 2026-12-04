@@ -67,7 +67,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:panitia')->prefix('staff')->name('staff.')->group(function () {
         Route::get('/tugas-saya', [TugasSayaController::class, 'index'])->name('tugas-saya');
         Route::get('/riwayat-laporan', [TugasSayaController::class, 'riwayatLaporan'])->name('riwayat-laporan');
-        Route::get('/arsip-publikasi', [TugasSayaController::class, 'arsipPublikasi'])->name('arsip-publikasi');
         Route::post('/tugas/{tugas}/update-status', [TugasSayaController::class, 'updateStatus'])->name('update-status');
         Route::get('/tugas/{tugas}/lapor', [TugasSayaController::class, 'lapor'])->name('lapor');
         Route::post('/tugas/{tugas}/lapor', [TugasSayaController::class, 'submitLaporan'])->name('submit-laporan');

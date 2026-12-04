@@ -145,12 +145,7 @@
                     <a href="{{ route('staff.riwayat-laporan') }}"
                        class="flex items-center gap-2.5 px-3 py-2 rounded-md text-[14px] transition-colors {{ request()->routeIs('staff.riwayat-laporan') ? 'bg-blue-800 text-white font-semibold' : 'text-blue-100 hover:bg-blue-600/70 hover:text-white' }}">
                         <span class="material-symbols-outlined text-[19px]">history</span>
-                        <span>Riwayat Laporan</span>
-                    </a>
-                    <a href="{{ route('staff.arsip-publikasi') }}"
-                       class="flex items-center gap-2.5 px-3 py-2 rounded-md text-[14px] transition-colors {{ request()->routeIs('staff.arsip-publikasi') ? 'bg-blue-800 text-white font-semibold' : 'text-blue-100 hover:bg-blue-600/70 hover:text-white' }}">
-                        <span class="material-symbols-outlined text-[19px]">folder_open</span>
-                        <span>Arsip Publikasi</span>
+                        <span>Riwayat &amp; Arsip</span>
                     </a>
                 @endif
             </nav>

@@ -246,106 +246,90 @@ class TugasSayaController extends Controller
     /**
      * Halaman Riwayat Laporan panitia yang sedang login.
      */
+    /**
+     * Halaman Riwayat Laporan & Arsip Publikasi Divisi (tab=riwayat|arsip).
+     */
     public function riwayatLaporan(Request $request)
     {
         $user = Auth::user();
         $divisi = $user->divisi;
+        $tab = $request->input('tab') === 'arsip' ? 'arsip' : 'riwayat';
 
-        $baseQuery = PengumpulanTugas::where('dikirim_oleh', $user->id);
+        if ($tab === 'arsip') {
+            $scopeDivisi = function ($q) use ($user) {
+                if ($user->divisi_id) {
+                    $q->whereHas('tugas', fn ($qt) => $qt->where('divisi_id', $user->divisi_id));
+                } else {
+                    $q->where('dikirim_oleh', $user->id);
+                }
+            };
 
-        $totalCount = (clone $baseQuery)->count();
-        $disetujuiCount = (clone $baseQuery)->where('status_verifikasi', 'disetujui')->count();
-        $menungguCount = (clone $baseQuery)->where('status_verifikasi', 'menunggu')->count();
-        $revisiCount = (clone $baseQuery)->where('status_verifikasi', 'perlu_revisi')->count();
+            $query = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
+                ->where($scopeDivisi)
+                ->where(function ($q) {
+                    $q->where('status_verifikasi', 'disetujui')
+                      ->orWhereNotNull('tautan_berkas');
+                })
+                ->latest('dikirim_pada');
 
-        $query = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
-            ->where('dikirim_oleh', $user->id)
-            ->latest('dikirim_pada');
-
-        if ($request->filled('status_verifikasi')) {
-            $query->where('status_verifikasi', $request->status_verifikasi);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('tugas', function ($qt) use ($search) {
-                    $qt->where('judul_tugas', 'like', "%{$search}%");
-                })->orWhere('catatan_kendala', 'like', "%{$search}%")
-                  ->orWhere('catatan_ketua', 'like', "%{$search}%");
-            });
-        }
-
-        $riwayat = $query->paginate(12)->withQueryString();
-
-        return view('staff.riwayat-laporan', compact(
-            'riwayat',
-            'divisi',
-            'totalCount',
-            'disetujuiCount',
-            'menungguCount',
-            'revisiCount'
-        ));
-    }
-
-    /**
-     * Halaman Arsip Publikasi / Deliverables divisi panitia.
-     */
-    public function arsipPublikasi(Request $request)
-    {
-        $user = Auth::user();
-        $divisi = $user->divisi;
-
-        $scopeDivisi = function ($q) use ($user) {
-            if ($user->divisi_id) {
-                $q->whereHas('tugas', fn ($qt) => $qt->where('divisi_id', $user->divisi_id));
-            } else {
-                $q->where('dikirim_oleh', $user->id);
+            if ($request->filled('status_verifikasi')) {
+                $query->where('status_verifikasi', $request->status_verifikasi);
             }
-        };
 
-        $query = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
-            ->where($scopeDivisi)
-            ->where(function ($q) {
-                $q->where('status_verifikasi', 'disetujui')
-                  ->orWhereNotNull('tautan_berkas');
-            })
-            ->latest('dikirim_pada');
+            if ($request->filled('search')) {
+                $search = $request->search;
+                $query->where(function ($q) use ($search) {
+                    $q->whereHas('tugas', function ($qt) use ($search) {
+                        $qt->where('judul_tugas', 'like', "%{$search}%");
+                    })->orWhere('tautan_berkas', 'like', "%{$search}%")
+                      ->orWhereHas('pengirim', function ($qp) use ($search) {
+                          $qp->where('nama_lengkap', 'like', "%{$search}%");
+                      });
+                });
+            }
 
-        if ($request->filled('status_verifikasi')) {
-            $query->where('status_verifikasi', $request->status_verifikasi);
+            $items = $query->paginate(12)->withQueryString();
+            $stats = [
+                'totalArsip'         => PengumpulanTugas::where($scopeDivisi)
+                    ->where(fn ($q) => $q->where('status_verifikasi', 'disetujui')->orWhereNotNull('tautan_berkas'))
+                    ->count(),
+                'terverifikasiCount' => PengumpulanTugas::where($scopeDivisi)
+                    ->where('status_verifikasi', 'disetujui')
+                    ->count(),
+                'berkasCount'        => PengumpulanTugas::where($scopeDivisi)
+                    ->whereNotNull('tautan_berkas')
+                    ->count(),
+            ];
+        } else {
+            $baseQuery = PengumpulanTugas::where('dikirim_oleh', $user->id);
+            $stats = [
+                'totalCount'     => (clone $baseQuery)->count(),
+                'disetujuiCount' => (clone $baseQuery)->where('status_verifikasi', 'disetujui')->count(),
+                'menungguCount'  => (clone $baseQuery)->where('status_verifikasi', 'menunggu')->count(),
+                'revisiCount'    => (clone $baseQuery)->where('status_verifikasi', 'perlu_revisi')->count(),
+            ];
+
+            $query = PengumpulanTugas::with(['tugas.divisi', 'pengirim'])
+                ->where('dikirim_oleh', $user->id)
+                ->latest('dikirim_pada');
+
+            if ($request->filled('status_verifikasi')) {
+                $query->where('status_verifikasi', $request->status_verifikasi);
+            }
+
+            if ($request->filled('search')) {
+                $search = $request->search;
+                $query->where(function ($q) use ($search) {
+                    $q->whereHas('tugas', function ($qt) use ($search) {
+                        $qt->where('judul_tugas', 'like', "%{$search}%");
+                    })->orWhere('catatan_kendala', 'like', "%{$search}%")
+                      ->orWhere('catatan_ketua', 'like', "%{$search}%");
+                });
+            }
+
+            $items = $query->paginate(12)->withQueryString();
         }
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->whereHas('tugas', function ($qt) use ($search) {
-                    $qt->where('judul_tugas', 'like', "%{$search}%");
-                })->orWhere('tautan_berkas', 'like', "%{$search}%")
-                  ->orWhereHas('pengirim', function ($qp) use ($search) {
-                      $qp->where('nama_lengkap', 'like', "%{$search}%");
-                  });
-            });
-        }
-
-        $arsip = $query->paginate(12)->withQueryString();
-
-        $totalArsip = PengumpulanTugas::where($scopeDivisi)
-            ->where(fn ($q) => $q->where('status_verifikasi', 'disetujui')->orWhereNotNull('tautan_berkas'))
-            ->count();
-        $terverifikasiCount = PengumpulanTugas::where($scopeDivisi)
-            ->where('status_verifikasi', 'disetujui')
-            ->count();
-        $berkasCount = PengumpulanTugas::where($scopeDivisi)
-            ->whereNotNull('tautan_berkas')
-            ->count();
-
-        return view('staff.arsip-publikasi', compact(
-            'arsip',
-            'divisi',
-            'totalArsip',
-            'terverifikasiCount',
-            'berkasCount'
-        ));
+        return view('staff.riwayat-laporan', compact('tab', 'items', 'divisi', 'stats'));
     }
 }

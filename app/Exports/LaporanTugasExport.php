@@ -98,7 +98,7 @@ class LaporanTugasExport implements FromCollection, ShouldAutoSize, WithHeadings
                 ],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,
-                    'startColor' => ['rgb' => 'F1F5F9'],
+                    'startColor' => ['rgb' => 'FDE047'],
                 ],
                 'alignment' => [
                     'vertical' => Alignment::VERTICAL_CENTER,
