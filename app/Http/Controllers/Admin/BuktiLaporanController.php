@@ -39,7 +39,7 @@ class BuktiLaporanController extends Controller
     }
 
     /**
-     * Endpoint JSON server-side Yajra DataTables untuk tabel bukti laporan.
+     * JASON server side Yajra DataTables buat tabel bukti laporan.
      */
     public function data(Request $request): JsonResponse
     {

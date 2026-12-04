@@ -69,21 +69,18 @@
 
     {{-- Data Table --}}
     <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <table id="monitoring-table" class="w-full text-left border-collapse">
+        <table id="monitoring-table" class="w-full text-left border-collapse font-sans">
             <thead>
-                <tr class="bg-slate-50 font-sans text-slate-600 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Tugas</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Divisi</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">PIC / Panitia</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Status</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Prioritas</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-right">Progres</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Tenggat</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-left">Verifikasi</th>
-                    <th class="py-3 px-3 font-sans font-semibold text-xs uppercase tracking-wider text-slate-600 text-right">Aksi</th>
+                <tr class="bg-slate-50/80 text-slate-500 text-[12.5px] font-medium border-b border-slate-200">
+                    <th class="py-3 px-4 font-medium text-left">Tugas</th>
+                    <th class="py-3 px-4 font-medium text-left">PIC</th>
+                    <th class="py-3 px-4 font-medium text-left">Status</th>
+                    <th class="py-3 px-4 font-medium text-right">Progres</th>
+                    <th class="py-3 px-4 font-medium text-left">Tenggat</th>
+                    <th class="py-3 px-4 font-medium text-left">Verifikasi</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200 text-[13px]"></tbody>
+            <tbody class="divide-y divide-slate-100 text-[13px]"></tbody>
         </table>
     </div>
 </div>
@@ -218,29 +215,186 @@
                 }
             },
             columnDefs: [
-                { targets: 0, width: '19%' },
-                { targets: 1, width: '12%' },
-                { targets: 2, width: '11%' },
-                { targets: 3, width: '12%' },
-                { targets: 4, width: '9%' },
+                { targets: 0, width: '34%' },
+                { targets: 1, width: '14%' },
+                { targets: 2, width: '13%' },
+                { targets: 3, width: '15%' },
+                { targets: 4, width: '12%' },
                 { targets: 5, width: '12%' },
-                { targets: 6, width: '8%' },
-                { targets: 7, width: '10%' },
-                { targets: 8, width: '7%' },
             ],
             columns: [
-                { data: 'tugas_info', name: 'tugas.judul_tugas', orderable: true, searchable: false, className: 'py-3 px-3' },
-                { data: 'divisi_badge', name: 'divisi.nama_divisi', orderable: true, searchable: false, className: 'py-3 px-3' },
-                { data: 'pic_nama', name: 'pic.nama_lengkap', orderable: true, searchable: false, className: 'py-3 px-3 text-slate-900 font-sans leading-snug' },
-                { data: 'status_badge', name: 'tugas.status', orderable: true, searchable: false, className: 'py-3 px-3 text-left whitespace-nowrap' },
-                { data: 'prioritas_badge', name: 'tugas.prioritas', orderable: true, searchable: false, className: 'py-3 px-3 text-left whitespace-nowrap' },
-                { data: 'progres_bar', name: 'tugas.progres_persen', orderable: true, searchable: false, className: 'py-3 px-3 text-right' },
-                { data: 'tenggat_info', name: 'tugas.tenggat_waktu', orderable: true, searchable: false, className: 'py-3 px-3 text-xs whitespace-nowrap' },
-                { data: 'verifikasi_cell', name: 'verifikasi_cell', orderable: false, searchable: false, className: 'py-3 px-3 text-left whitespace-nowrap' },
-                { data: 'aksi', name: 'aksi', orderable: false, searchable: false, className: 'py-3 px-3 text-right whitespace-nowrap' },
+                {
+                    data: 'tugas_info',
+                    name: 'tugas.judul_tugas',
+                    orderable: true,
+                    searchable: false,
+                    className: 'py-3.5 px-4 align-middle max-w-xs',
+                    render: function (data, type, row) {
+                        const tmpAksi = $('<div>').html(row.aksi || '');
+                        const detailUrl = tmpAksi.find('a').attr('href') || '#';
+                        const tmpDivisi = $('<div>').html(row.divisi_badge || '');
+                        const divisiText = $.trim(tmpDivisi.text()) || '-';
+                        const judul = row.judul_tugas || $.trim($('<div>').html(data || '').find('a, span').first().text()) || '-';
+                        const escapedJudul = $('<div>').text(judul).html();
+
+                        const tipeMap = { numerik: 'Numerik', dokumen: 'Dokumen', checklist: 'Checklist' };
+                        const tipeText = tipeMap[row.tipe_target] || (row.tipe_target || '-');
+
+                        let prioritasBadge = '';
+                        if (row.prioritas === 'mendesak') {
+                            prioritasBadge = '<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800 shrink-0">Mendesak</span>';
+                        } else if (row.prioritas === 'tinggi') {
+                            prioritasBadge = '<span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Tinggi</span>';
+                        }
+
+                        return `
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <a href="${detailUrl}" title="${escapedJudul}"
+                                       class="font-semibold text-slate-900 hover:text-blue-700 truncate block focus:outline-none focus:ring-2 focus:ring-blue-600 rounded no-underline">
+                                        ${escapedJudul}
+                                    </a>
+                                    ${prioritasBadge}
+                                </div>
+                                <div class="text-xs text-slate-500 mt-0.5 truncate">${$('<div>').text(divisiText).html()} &middot; ${$('<div>').text(tipeText).html()}</div>
+                            </div>
+                        `;
+                    }
+                },
+                {
+                    data: 'pic_nama',
+                    name: 'pic.nama_lengkap',
+                    orderable: false,
+                    searchable: false,
+                    className: 'py-3.5 px-4 align-middle text-slate-700 whitespace-nowrap',
+                    render: function (data) {
+                        const text = $.trim($('<div>').html(data || '').text()) || '-';
+                        return $('<div>').text(text).html();
+                    }
+                },
+                {
+                    data: 'status_badge',
+                    name: 'tugas.status',
+                    orderable: false,
+                    searchable: false,
+                    className: 'py-3.5 px-4 align-middle whitespace-nowrap',
+                    render: function (data, type, row) {
+                        const s = row.status || '';
+                        if (s === 'selesai') {
+                            return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700">Selesai</span>';
+                        }
+                        if (s === 'sedang_dikerjakan') {
+                            return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700">Sedang Dikerjakan</span>';
+                        }
+                        return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">Belum Dikerjakan</span>';
+                    }
+                },
+                {
+                    data: 'progres_bar',
+                    name: 'tugas.progres_persen',
+                    orderable: true,
+                    searchable: false,
+                    className: 'py-3.5 px-4 align-middle whitespace-nowrap',
+                    render: function (data, type, row) {
+                        const pct = Math.min(100, Math.max(0, parseInt(row.progres_persen ?? 0, 10) || 0));
+                        const barColor = pct >= 100 ? 'bg-emerald-600' : 'bg-blue-600';
+                        const numerikSub = (row.tipe_target === 'numerik' && row.target_jumlah)
+                            ? `<div class="text-[11px] text-slate-500 mt-1 text-right" style="font-variant-numeric: tabular-nums;">${row.jumlah_tercapai ?? 0} / ${row.target_jumlah}</div>`
+                            : '';
+
+                        return `
+                            <div class="w-28 ml-auto">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full rounded-full ${barColor}" style="width: ${pct}%;"></div>
+                                    </div>
+                                    <span class="text-xs font-semibold text-slate-800 w-9 text-right" style="font-variant-numeric: tabular-nums;">${pct}%</span>
+                                </div>
+                                ${numerikSub}
+                            </div>
+                        `;
+                    }
+                },
+                {
+                    data: 'tenggat_info',
+                    name: 'tugas.tenggat_waktu',
+                    orderable: true,
+                    searchable: false,
+                    className: 'py-3.5 px-4 align-middle whitespace-nowrap',
+                    render: function (data, type, row) {
+                        if (!row.tenggat_waktu) {
+                            return '<span class="text-slate-400">-</span>';
+                        }
+                        const d = new Date(row.tenggat_waktu);
+                        if (isNaN(d.getTime())) {
+                            return '<span class="text-slate-400">-</span>';
+                        }
+                        const dd = String(d.getDate()).padStart(2, '0');
+                        const mm = String(d.getMonth() + 1).padStart(2, '0');
+                        const yyyy = d.getFullYear();
+                        const formatted = `${dd}/${mm}/${yyyy}`;
+
+                        const isLate = d.getTime() < Date.now() && row.status !== 'selesai';
+                        if (isLate) {
+                            return `
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[13px] font-medium text-rose-700" style="font-variant-numeric: tabular-nums;">${formatted}</span>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-rose-50 text-rose-700">Terlambat</span>
+                                </div>
+                            `;
+                        }
+                        return `<span class="text-[13px] text-slate-600" style="font-variant-numeric: tabular-nums;">${formatted}</span>`;
+                    }
+                },
+                {
+                    data: 'verifikasi_cell',
+                    name: 'verifikasi_cell',
+                    orderable: false,
+                    searchable: false,
+                    className: 'py-3.5 px-4 align-middle whitespace-nowrap',
+                    render: function (data) {
+                        const tmp = $('<div>').html(data || '');
+                        const btns = tmp.find('.btn-verifikasi-monitoring');
+                        if (btns.length > 0) {
+                            let groupHtml = '<div class="inline-flex items-center gap-1.5" onclick="event.stopPropagation()">';
+                            groupHtml += '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 mr-1">Menunggu</span>';
+                            btns.each(function () {
+                                const btn = $(this);
+                                const aksi = btn.data('aksi');
+                                const cls = aksi === 'disetujui'
+                                    ? 'btn-verifikasi-monitoring px-2 py-1 rounded text-xs font-medium bg-blue-700 hover:bg-blue-800 text-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-colors'
+                                    : 'btn-verifikasi-monitoring px-2 py-1 rounded text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600 transition-colors';
+                                btn.attr('class', cls);
+                                groupHtml += btn.prop('outerHTML');
+                            });
+                            groupHtml += '</div>';
+                            return groupHtml;
+                        }
+
+                        const text = $.trim(tmp.text()).toLowerCase();
+                        if (text.includes('disetujui')) {
+                            return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700">Disetujui</span>';
+                        }
+                        if (text.includes('ditolak') || text.includes('revisi')) {
+                            return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700">Ditolak</span>';
+                        }
+                        if (text.includes('menunggu')) {
+                            return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">Menunggu</span>';
+                        }
+                        return '<span class="text-slate-400">-</span>';
+                    }
+                },
             ],
-            createdRow: function (row) {
-                $(row).addClass('hover:bg-slate-50/75 transition-colors group');
+            createdRow: function (row, data) {
+                const tmpAksi = $('<div>').html(data.aksi || '');
+                const detailUrl = tmpAksi.find('a').attr('href');
+                $(row).addClass('hover:bg-slate-50 transition-colors cursor-pointer');
+                if (detailUrl) {
+                    $(row).on('click', function (e) {
+                        if ($(e.target).closest('a, button').length) return;
+                        window.location.href = detailUrl;
+                    });
+                }
             }
         });
 

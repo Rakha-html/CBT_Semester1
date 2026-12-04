@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // ================================================================
-// ROOT REDIRECT
+// Route REDIREK
 // ================================================================
 Route::get('/', function () {
     if (Auth::check()) {

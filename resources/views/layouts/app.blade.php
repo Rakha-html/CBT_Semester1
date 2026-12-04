@@ -65,7 +65,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="bg-[#f8f9fa] text-[#091426] antialiased font-sans">
+<body class="bg-slate-100 text-[#091426] antialiased font-sans">
 
     {{-- SIDEBAR KIRI (260px) --}}
     <aside class="fixed left-0 top-0 h-full w-[260px] bg-blue-700 border-r border-blue-800 z-50 flex flex-col justify-between select-none text-white">

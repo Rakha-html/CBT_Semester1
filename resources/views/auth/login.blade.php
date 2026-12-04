@@ -40,7 +40,7 @@
         }
     </style>
 </head>
-<body class="bg-[#f8f9fa] text-slate-900 min-h-screen font-sans antialiased">
+<body class="bg-slate-100 text-slate-900 min-h-screen font-sans antialiased">
 
     <div class="min-h-screen flex flex-col lg:flex-row">
         {{-- Div Kiri: Form Login --}}

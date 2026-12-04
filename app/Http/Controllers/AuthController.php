@@ -10,7 +10,7 @@ use App\Models\User;
 class AuthController extends Controller
 {
     /**
-     * Tampilkan halaman login.
+     * Nampilin halaman login.
      */
     public function showLogin()
     {

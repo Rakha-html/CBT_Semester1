@@ -93,28 +93,8 @@
             </a>
         </div>
         @if(count($divisiCapaian) > 0)
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                <div class="lg:col-span-7">
-                    <div class="relative w-full h-56">
-                        <canvas id="divisiProgressChart"></canvas>
-                    </div>
-                </div>
-                <div class="lg:col-span-5 space-y-3.5">
-                    @foreach($divisiCapaian as $dc)
-                        <div>
-                            <div class="flex items-center justify-between text-[13px] mb-1">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="font-medium text-slate-900 truncate">{{ $dc['nama'] }}</span>
-                                    <span class="text-slate-600 font-mono tabular-nums text-xs shrink-0">{{ $dc['tugas_selesai'] }}/{{ $dc['jumlah_tugas'] }}</span>
-                                </div>
-                                <span class="font-semibold text-slate-900 tabular-nums font-mono shrink-0">{{ $dc['persentase'] }}%</span>
-                            </div>
-                            <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                                <div class="{{ $dc['persentase'] >= 100 ? 'bg-emerald-600' : 'bg-blue-700' }} h-full rounded-full transition-all duration-500" style="width: {{ min(100, $dc['persentase']) }}%"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+            <div class="relative w-full h-64">
+                <canvas id="divisiProgressChart"></canvas>
             </div>
         @else
             <p class="text-[13px] text-slate-600">Belum ada data divisi.</p>
@@ -156,13 +136,13 @@
             <table class="w-full text-left text-[13px] border-collapse" id="queueTable">
                 <thead>
                     <tr class="bg-slate-50 text-slate-700 text-xs uppercase tracking-wider font-semibold border-b border-slate-200">
-                        <th class="py-3 px-4 font-semibold">Divisi</th>
-                        <th class="py-3 px-4 font-semibold">Judul Tugas</th>
-                        <th class="py-3 px-4 font-semibold">PIC / Panitia</th>
-                        <th class="py-3 px-4 font-sans font-semibold text-right">Target &amp; Capaian</th>
+                        <th class="py-3 px-4 font-semibold text-left">Divisi</th>
+                        <th class="py-3 px-4 font-semibold text-left">Judul Tugas</th>
+                        <th class="py-3 px-4 font-semibold text-left">PIC / Panitia</th>
+                        <th class="py-3 px-4 font-sans font-semibold text-center">Target &amp; Capaian</th>
                         <th class="py-3 px-4 font-semibold text-center">Bukti</th>
-                        <th class="py-3 px-4 font-semibold text-left">Status</th>
-                        <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+                        <th class="py-3 px-4 font-semibold text-center">Status</th>
+                        <th class="py-3 px-4 font-semibold text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200" id="queueTableBody">
@@ -186,20 +166,12 @@
                         </td>
 
                         {{-- Target & Capaian --}}
-                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                            <div class="flex flex-col items-end text-right">
-                                <div class="font-mono tabular-nums text-[13px] leading-snug">
-                                    @if($p->tugas->tipe_target === 'numerik' && $p->tugas->target_jumlah)
-                                        <span class="font-semibold text-slate-900">{{ $p->tugas->jumlah_tercapai }}</span><span class="text-slate-400">/{{ $p->tugas->target_jumlah }}</span>
-                                    @else
-                                        <span class="font-semibold text-slate-900">{{ $p->tugas->progres_persen }}%</span>
-                                    @endif
-                                </div>
-                                <div class="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden ml-auto mt-1.5">
-                                    <div class="h-full rounded-full {{ $p->tugas->progres_persen >= 100 ? 'bg-emerald-600' : 'bg-blue-600' }}"
-                                         style="width: {{ min(100, max(0, $p->tugas->progres_persen)) }}%;"></div>
-                                </div>
-                            </div>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap font-mono tabular-nums text-[13px]">
+                            @if($p->tugas->tipe_target === 'numerik' && $p->tugas->target_jumlah)
+                                <span class="font-semibold text-slate-900">{{ $p->tugas->jumlah_tercapai }}</span><span class="text-slate-400">/{{ $p->tugas->target_jumlah }}</span>
+                            @else
+                                <span class="font-semibold text-slate-900">{{ $p->tugas->progres_persen }}%</span>
+                            @endif
                         </td>
 
                         {{-- Bukti --}}
@@ -219,7 +191,7 @@
                         </td>
 
                         {{-- Status --}}
-                        <td class="py-3.5 px-4 text-left whitespace-nowrap">
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
                             @if($p->status_verifikasi === 'menunggu')
                                 <span class="font-sans text-xs font-medium text-amber-700">Menunggu</span>
                             @elseif($p->status_verifikasi === 'disetujui')
@@ -232,7 +204,7 @@
                         </td>
 
                         {{-- Aksi --}}
-                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
                             @if($p->status_verifikasi === 'menunggu')
                                 <div class="inline-flex items-center gap-1.5">
                                     <button class="btn-dashboard-modal bg-blue-700 hover:bg-blue-800 text-white px-2.5 py-1 rounded-md font-medium text-xs transition-colors"
